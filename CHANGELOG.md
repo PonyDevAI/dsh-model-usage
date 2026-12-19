@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.13.10 — 2026-12-20
+
+### 新增
+- `customQuota.balance` 支持 `scale`（数值缩放，如 OpenAI billing 的「分」→ 元）与 `label`（展示名目，如「已用」）。new-api / one-api 一类只暴露累计用量的网关可以这样接：
+  `balance: { path: total_usage, scale: 0.01, currency: USD, label: 已用 }`
+
+### 变更
+- 余额展示统一走 `fmtBalance`：有 `label` 时显示「已用 $212.24」，没有时仍是「¥449.71」。侧栏卡片、顶栏、底栏、展开面板一致。
+
 ## 1.13.9 — 2026-12-20
 
 ### 修复

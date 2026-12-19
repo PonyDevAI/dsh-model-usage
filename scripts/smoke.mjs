@@ -70,6 +70,13 @@ const cfg = { credentials: {}, customQuota: { mycoder: { url: 'https://example.c
   assert(pickCustomBalance({ balance_infos: [] }, qcfg) === null, 'customQuota 无匹配币种返回 null')
   const legacyCur = pickCustomBalance({ data: { balance: 12.5 } }, { path: 'data.balance', currency: 'CNY' })
   assert(legacyCur && legacyCur.total === 12.5 && legacyCur.currency === 'CNY', 'customQuota 旧写法仍可用')
+  // new-api / one-api 这类网关：billing/usage 的 total_usage 单位是「分」，并希望显示「已用」
+  const billing = pickCustomBalance({ total_usage: 21224.4626 }, { path: 'total_usage', scale: 0.01, currency: 'USD', label: '已用' })
+  assert(billing && Math.abs(billing.total - 212.244626) < 1e-6 && billing.currency === 'USD' && billing.label === '已用', 'customQuota scale + label')
+  const noScale = pickCustomBalance({ total_usage: 100 }, { path: 'total_usage', currency: 'USD' })
+  assert(noScale && noScale.total === 100 && noScale.label === undefined, 'customQuota 无 scale/label 时保持原值')
+  const badScale = pickCustomBalance({ x: 5 }, { path: 'x', scale: 'bad' })
+  assert(badScale && badScale.total === 5, 'customQuota 非法 scale 忽略')
   const legacyPath = pickCustomBalance({ d: { v: 3, c: 'USD' } }, { path: 'd.v', currencyPath: 'd.c' })
   assert(legacyPath && legacyPath.total === 3 && legacyPath.currency === 'USD', 'customQuota currencyPath 旧写法仍可用')
 }

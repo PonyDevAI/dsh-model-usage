@@ -76,6 +76,19 @@ config:
 
 旧写法（`balance.path` 直达数值，可配 `currencyPath` 指定币种路径）保持兼容。
 
+new-api / one-api 这类网关（含 `/v1/dashboard/billing/*`）通常是「累计已用」而不是「余额」，
+`total_usage` 的单位是分，可以这样配（`label` 决定卡片上显示的名目）：
+
+```yaml
+      balance:
+        path: total_usage
+        scale: 0.01                  # 分 → 元
+        currency: USD
+        label: 已用
+```
+
+`hard_limit_usd` 这类"无限额度"哨兵值（如 1e8）没有展示意义，不要拿它算剩余。
+
 窗口式：
 
 ```yaml
