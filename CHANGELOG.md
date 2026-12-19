@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.5 — 2026-12-20
+
+### 修复
+- `customQuota.keyRef` / `credentials[route]` 等显式凭据引用会被路由名派生的 key 覆盖（`refs.unshift` → `refs.push`）：给某路由配另一把 key 时会先拿错凭据并返回 401。现在显式引用优先，路由派生的 key 仅作兜底，`opencode-go` 等依赖派生兜底的场景行为不变。
+
 ## 1.13.4 — 2026-12-19
 
 ### 修复
