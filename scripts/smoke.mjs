@@ -46,6 +46,16 @@ assert(st2.spendToday['deepseek-official'].spent === 1.5, '余额差 = 支出 1.
 assert(st2.spendToday['deepseek-official'].recharged === 5, '余额上升 = 充值 5（不冲抵）')
 assert(st2.spendToday['zai-coding-cn'].windows.rolling === 3.5, '窗口消耗 = 3.5%')
 assert(st2.days.length === 1 && st2.days[0].tokens > 0, '按天趋势桶')
+// 速度口径：总耗时 − 首字等待；没有 ttft 时退回总耗时
+{
+  const s3 = ledger.stats({ days: 1 })
+  const row = (s3.providers || []).find((x) => x.route === 'deepseek-official')
+  // 500 output / ((1200-300)/1000 s) ≈ 555.6 tok/s
+  assert(row && Math.abs(row.speed - 555.6) < 0.6, '速度按生成时间计算（排除首字等待）')
+  const noTtft = (s3.providers || []).find((x) => x.route === 'zai-coding-cn')
+  assert(noTtft && noTtft.speed === null, '无耗时记录时速度为 null，不伪造')
+}
+
 
 // 3) 适配器分发
 const cfg = { credentials: {}, customQuota: { mycoder: { url: 'https://example.com/q', balance: { path: 'data.left' } } } }
