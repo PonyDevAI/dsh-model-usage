@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.13.4 — 2026-12-19
+
+### 修复
+- **DSH 0.3 兼容**：自挂 HTTP 路由改为 `register({ auth: 'required' })` 声明式鉴权。0.3 起 `connection.admit()` 会访问 `connection.authentication` 子服务，未注入该服务的 fiber 调用会抛 `cannot get property "connection.authentication" without inject`，导致前缀路由全部 400（前端表现为「加载失败」/空数据）。
+- handler 内的 `admit()` 保留为 0.2.x 兜底：仅在命中该注入错误时回落到声明式鉴权；admit 的其它异常仍按原路径冒泡（由 webserver 统一返回 400），行为不变。
+- `engines.dsh` 放宽为 `>=0.2.0-rc.2 <0.4.0-0`（在 0.3.0-rc.4 上实测路由 200/401 正常）。
+
 ## 1.13.3 — 2026-10-26
 
 ### 修复（右上角圆环居中 + 再缩小）

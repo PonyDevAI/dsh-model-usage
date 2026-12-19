@@ -365,7 +365,7 @@ dsh-model-usage/
   "type": "module",
   "description": "实时显示已添加模型供应商的额度与用量",
   "exports": { ".": "./lib/index.js", "./client": "./lib/client.js" },
-  "engines": { "dsh": ">=0.2.0-rc.2 <0.3.0" },
+  "engines": { "dsh": ">=0.2.0-rc.2 <0.4.0-0" },
   "dsh": {
     "manifestVersion": 1,
     "bundle": { "patch": "./cordis.patch.yml" },
