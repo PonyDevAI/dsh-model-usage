@@ -8,7 +8,7 @@ const home = mkdtempSync(join(tmpdir(), 'dmu-smoke-'))
 process.env.DSH_HOME = home
 
 const { createLedger } = await import('../lib/ledger.js')
-const { adapterFor, parseSub2apiUsage } = await import('../lib/adapters.js')
+const { adapterFor, parseSub2apiUsage, pickCustomBalance } = await import('../lib/adapters.js')
 
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1 } else console.log('ok:', msg) }
 
@@ -49,6 +49,21 @@ assert(st2.days.length === 1 && st2.days[0].tokens > 0, '按天趋势桶')
 
 // 3) 适配器分发
 const cfg = { credentials: {}, customQuota: { mycoder: { url: 'https://example.com/q', balance: { path: 'data.left' } } } }
+// customQuota：数组顺序变化时按币种取值（回归：balance_infos 从 [USD,CNY] 变 [CNY,USD] 后曾显示 0.00）
+{
+  const qcfg = { path: 'balance_infos', itemValuePath: 'total_balance', itemCurrencyPath: 'currency', currency: 'CNY' }
+  const usdFirst = { balance_infos: [{ currency: 'USD', total_balance: '1.23' }, { currency: 'CNY', total_balance: '449.71' }] }
+  const cnyFirst = { balance_infos: [{ currency: 'CNY', total_balance: '449.71' }, { currency: 'USD', total_balance: '1.23' }] }
+  const same = (v) => v && v.total === 449.71 && v.currency === 'CNY'
+  assert(same(pickCustomBalance(usdFirst, qcfg)), 'customQuota 按币种取（USD 在前）')
+  assert(same(pickCustomBalance(cnyFirst, qcfg)), 'customQuota 按币种取（CNY 在前）')
+  assert(pickCustomBalance({ balance_infos: [] }, qcfg) === null, 'customQuota 无匹配币种返回 null')
+  const legacyCur = pickCustomBalance({ data: { balance: 12.5 } }, { path: 'data.balance', currency: 'CNY' })
+  assert(legacyCur && legacyCur.total === 12.5 && legacyCur.currency === 'CNY', 'customQuota 旧写法仍可用')
+  const legacyPath = pickCustomBalance({ d: { v: 3, c: 'USD' } }, { path: 'd.v', currencyPath: 'd.c' })
+  assert(legacyPath && legacyPath.total === 3 && legacyPath.currency === 'USD', 'customQuota currencyPath 旧写法仍可用')
+}
+
 assert(adapterFor('deepseek-official', cfg)?.id === 'deepseek-balance', 'deepseek 适配器')
 assert(adapterFor('zai-coding-cn', cfg)?.id === 'glm-coding', 'glm 适配器')
 assert(adapterFor('openrouter', cfg)?.id === 'openrouter', 'openrouter 适配器')

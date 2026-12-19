@@ -64,6 +64,18 @@ config:
         currency: CNY
 ```
 
+余额在数组里、顺序还会变（如 DeepSeek `/user/balance` 的 `balance_infos`）时，按币种挑而不是写下标：
+
+```yaml
+      balance:
+        path: balance_infos          # 指向数组
+        itemValuePath: total_balance # 元素里的数值字段
+        itemCurrencyPath: currency   # 元素里的币种字段（默认 currency）
+        currency: CNY                # 要挑的币种
+```
+
+旧写法（`balance.path` 直达数值，可配 `currencyPath` 指定币种路径）保持兼容。
+
 窗口式：
 
 ```yaml
