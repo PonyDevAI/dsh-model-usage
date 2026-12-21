@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.13.11 — 2026-12-21
+
+### 新增
+- **new-api / one-api 网关适配器**（`config.newApi.<route>.baseUrl`）：
+  - `GET {baseUrl}/api/usage/token/` 读 `data.user_quota.{total_available,total_used}`，`GET /api/status` 读 `quota_per_unit`（默认 500000）与 `quota_display_type` 换算成货币
+  - 主数值 = 剩余额度；说明行显示「总余额 · 已用」；令牌 `unlimited_quota` 且没有 user_quota 时只显示「已用」累计
+  - 支持 `http://`（自建局域网网关）；`baseUrl` 末尾的 `/v1` 会自动去掉
+  - 纯函数 `parseNewApiUsage` / `parseNewApiStatus` + 冒烟断言（10 条）
+
+### 修复
+- **「查看完整统计」点了没反应**（DSH 0.3）：设置导航项在 0.3 是含 3 个子节点的 button，旧的 `children.length <= 2` 过滤找不到它；同时 0.3 的快捷键是 toggle，向 window + document 各派发一次会把刚打开的设置又关掉。现在只派发一次、过滤放宽到 ≤6，点按钮即打开设置并定位到「用量统计」
+- 侧边栏卡片显示 `displayName`（`wuying-gateway` → 「无影网关」）而不是路由 id
+- 金额加千分位（`$199,789.82`）
+
 ## 1.13.10 — 2026-12-20
 
 ### 新增

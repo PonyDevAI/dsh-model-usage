@@ -8,7 +8,7 @@ const home = mkdtempSync(join(tmpdir(), 'dmu-smoke-'))
 process.env.DSH_HOME = home
 
 const { createLedger } = await import('../lib/ledger.js')
-const { adapterFor, parseSub2apiUsage, pickCustomBalance } = await import('../lib/adapters.js')
+const { adapterFor, parseSub2apiUsage, parseNewApiUsage, parseNewApiStatus, pickCustomBalance } = await import('../lib/adapters.js')
 
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1 } else console.log('ok:', msg) }
 
@@ -102,6 +102,22 @@ assert(s2lim.windows[0].resetAt > 0, 'sub2api 重置时间解析')
 assert(parseSub2apiUsage({ isValid: false }).kind === 'invalid', 'sub2api 停用 Key')
 assert(parseSub2apiUsage({}).kind === 'shape', 'sub2api 未知响应')
 assert(adapterFor('my-sub2api', { sub2api: { 'my-sub2api': { baseUrl: 'https://s.example' } }, credentials: {}, customQuota: {} })?.id === 'sub2api', 'sub2api 适配器分派')
+
+// 5) new-api 解析（/api/usage/token/ + /api/status）
+const na = parseNewApiUsage({ data: { unlimited_quota: true, total_granted: 0, total_used: 99435953, total_available: -99435953, user_quota: { total_used: 99435953, total_available: 99900564047 } } })
+assert(na.kind === 'ok' && na.used === 99435953 && na.available === 99900564047, 'new-api 读 user_quota（剩余为负时取 user_quota）')
+const naNoUser = parseNewApiUsage({ data: { unlimited_quota: true, total_granted: 0, total_used: 500, total_available: -500 } })
+assert(naNoUser.kind === 'ok' && naNoUser.available === null && naNoUser.used === 500, 'new-api 无限令牌不显示负余额')
+const naToken = parseNewApiUsage({ data: { total_granted: 1000, total_used: 400, total_available: 600 } })
+assert(naToken.kind === 'ok' && naToken.available === 600 && naToken.used === 400, 'new-api 令牌额度')
+assert(parseNewApiUsage({ data: { total_granted: 1000, total_used: 400 } }).available === 600, 'new-api 缺 total_available 时反算')
+assert(parseNewApiUsage({}).kind === 'shape', 'new-api 未知响应')
+assert(parseNewApiUsage({ data: { foo: 1 } }).kind === 'shape', 'new-api 缺字段')
+const nas = parseNewApiStatus({ data: { quota_per_unit: 500000, quota_display_type: 'USD' } })
+assert(nas.perUnit === 500000 && nas.currency === 'USD', 'new-api status 换算与币种')
+assert(parseNewApiStatus({}).perUnit === 500000, 'new-api status 缺省 500000')
+assert(parseNewApiStatus({ data: { quota_display_type: 'TOKENS' } }).currency === '', 'new-api TOKENS 显示类型')
+assert(adapterFor('wuying-gateway', { newApi: { 'wuying-gateway': { baseUrl: 'http://gw:3000' } }, credentials: {}, customQuota: {} })?.id === 'new-api', 'new-api 适配器分派')
 
 await ledger.flush()
 rmSync(home, { recursive: true, force: true })

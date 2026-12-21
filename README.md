@@ -48,7 +48,25 @@ dsh plugin --profile web add link:/path/to/dsh-model-usage
 | Xiaomi MiMo | `platform.xiaomimimo.com/api/v1/balance` | `XIAOMI_API_KEY` |
 | GitHub Copilot | `api.github.com/copilot_internal/user` | `GITHUB_TOKEN` |
 | sub2api 中转站 / 多账号 | `{baseUrl}/v1/usage`（余额或 5h/1d/7d 限额） | 该路由 `apiKeyEnv` / `keyRef` |
+| new-api / one-api 网关 | `{baseUrl}/api/usage/token/` + `/api/status`（剩余/已用 quota） | 该路由 `apiKeyEnv` / `keyRef` |
 | 其他任意供应商 | `customQuota` 配置（URL + JSON 路径映射） | 自定义 `keyRef` |
+
+`newApi` 示例（new-api / one-api 网关，如自建无影网关）：
+
+```yaml
+- id: model-usage
+  name: "@ponydev/dsh-model-usage"
+  config:
+    newApi:
+      wuying-gateway:
+        baseUrl: http://gateway.example:3000   # 站点根地址（可带 /v1，自动去掉）
+        # keyRef: WUYING_GATEWAY_API_KEY        # 可选，默认用该路由 apiKeyEnv / <ROUTE>_API_KEY
+```
+
+- 读取 `GET /api/usage/token/`（Bearer Key）→ `data.user_quota.{total_available,total_used}`，以及 `data.unlimited_quota`
+- 读 `GET /api/status` 的 `quota_per_unit`（默认 500000）把 quota 换算成货币；`quota_display_type` 为币种（USD/CNY）
+- 展示：主数值 = 剩余额度（`total_available / quota_per_unit`）；说明行 `总余额 · 已用 total_used / quota_per_unit`
+- 令牌 `unlimited_quota` 且没有 user_quota 时只显示「已用」累计
 
 `customQuota` 示例（余额式）：
 
@@ -117,6 +135,7 @@ config:
 | `glm` | `{}` | GLM 组织/项目/套餐类型：`organization` / `project` / `planType` |
 | `customQuota` | `{}` | 通用额度适配器（见上） |
 | `sub2api` | `{}` | 中转站/多账号：`{ "<route>": { "baseUrl": "https://…", "keyRef": "…" } }` |
+| `newApi` | `{}` | new-api / one-api 网关：`{ "<route>": { "baseUrl": "http://host:3000", "keyRef": "…" } }` |
 | `footer` | `true` | 侧边栏底部额度卡片是否显示（也可在设置 → 模型 → 显示设置里切换） |
 | `headerIcon` | `false` | 会话头部右上角圆形统计图标是否显示 |
 | `bottomBar` | `false` | 输入框底部状态栏额度入口是否显示 |
