@@ -123,6 +123,18 @@ config:
           resetAtUnit: ms
 ```
 
+
+### 自动识别（1.14.0+）
+
+没有手动配 `newApi` / `sub2api` / `customQuota` 时，插件也会尝试自动识别：
+
+- **官方 / 订阅**：读取 DSH 设置里该 provider 的 `baseURL`，按域名匹配官方适配器（`api.deepseek.com`、`openrouter.ai`、`open.bigmodel.cn` / `api.z.ai`、`opencode.ai`、`api.kimi.com`、`api.moonshot.*`、`api.minimax*`、`platform.xiaomimimo.com`、`api.githubcopilot.com` / `api.github.com`）。自定义路由指向官方端点也能识别；优先使用该路由自己的 `apiKeyEnv` 凭据。
+- **new-api / one-api 网关**：探测公开的 `GET {baseURL}/api/status`（`quota_per_unit` / `version` + `system_name` 指纹）。
+- **sub2api**：用该路由的 Key 探 `GET {baseURL}/v1/usage`，按响应形状（`remaining` / `rate_limits` / `mode`…）判定。
+
+优先级：显式 `config.newApi` / `config.sub2api` / `config.customQuota` > 自动识别。检测结果缓存（命中 10 分钟 / 未命中 45 秒），`llm/adapters-updated` 时清空。读取 DSH 设置用的是 Host `settingsController.describe()`（读不到时退回原来的手动配置行为）。
+
+
 ## 配置
 
 `cordis.patch.yml` 中 `model-usage` 行的 `config`：

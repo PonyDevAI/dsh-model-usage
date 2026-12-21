@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.14.0 — 2026-12-22
+
+### 新增（自动识别 provider / 网关）
+- **官方 / 订阅自动识别**：读 DSH 设置里 provider 的 `baseURL`（`settingsController.describe()`），按域名匹配官方适配器（deepseek / openrouter / bigmodel·z.ai / opencode / kimi / moonshot / minimax / xiaomi / github-copilot）。自定义路由指向官方端点也会识别，且优先用该路由的 `apiKeyEnv` 凭据。
+- **new-api / one-api 自动识别**：公开 `GET {baseURL}/api/status` 的 `quota_per_unit` / `version + system_name` 指纹（无需 Key）。
+- **sub2api 自动识别**：用该路由 Key 探 `GET {baseURL}/v1/usage`，按响应形状（`remaining` / `rate_limits` / `mode`…）判定。
+- 优先级：显式 `config.newApi` / `sub2api` / `customQuota` > 自动识别；检测结果缓存（命中 10 分钟 / 未命中 45 秒），`llm/adapters-updated` 时清空。
+- 新纯函数模块 `lib/auto-detect.js`（`matchAutoHost` / `autoBaseUrl` / `looksLikeNewApiStatus` / `looksLikeSub2apiUsage`）+ 13 条冒烟断言。
+
+### 文档
+- README「供应商支持」补自动识别小节（识别规则、优先级、缓存）。
+
 ## 1.13.11 — 2026-12-21
 
 ### 新增

@@ -9,6 +9,7 @@ process.env.DSH_HOME = home
 
 const { createLedger } = await import('../lib/ledger.js')
 const { adapterFor, parseSub2apiUsage, parseNewApiUsage, parseNewApiStatus, pickCustomBalance } = await import('../lib/adapters.js')
+const { matchAutoHost, autoBaseUrl, looksLikeNewApiStatus, looksLikeSub2apiUsage } = await import('../lib/auto-detect.js')
 
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1 } else console.log('ok:', msg) }
 
@@ -118,6 +119,21 @@ assert(nas.perUnit === 500000 && nas.currency === 'USD', 'new-api status 换算�
 assert(parseNewApiStatus({}).perUnit === 500000, 'new-api status 缺省 500000')
 assert(parseNewApiStatus({ data: { quota_display_type: 'TOKENS' } }).currency === '', 'new-api TOKENS 显示类型')
 assert(adapterFor('wuying-gateway', { newApi: { 'wuying-gateway': { baseUrl: 'http://gw:3000' } }, credentials: {}, customQuota: {} })?.id === 'new-api', 'new-api 适配器分派')
+
+// 6) 自动识别（官方域名 / new-api / sub2api 指纹）
+assert(matchAutoHost('api.deepseek.com') === 'deepseek', '官方域名：DeepSeek')
+assert(matchAutoHost('openrouter.ai') === 'openrouter', '官方域名：OpenRouter')
+assert(matchAutoHost('open.bigmodel.cn') === 'zai-coding-cn', '官方域名：GLM')
+assert(matchAutoHost('api.kimi.com') === 'kimi-coding', '官方域名：Kimi')
+assert(matchAutoHost('gateway.example.com') === null, '未知域名不匹配')
+assert(autoBaseUrl('http://100.64.0.1:3000/v1/')?.base === 'http://100.64.0.1:3000', 'autoBaseUrl 去 /v1 与尾斜杠')
+assert(autoBaseUrl('ftp://x') === null && autoBaseUrl('nope') === null, 'autoBaseUrl 只认 http(s)')
+assert(looksLikeNewApiStatus({ data: { quota_per_unit: 500000, quota_display_type: 'USD' } }), 'new-api status 指纹')
+assert(looksLikeNewApiStatus({ success: true, data: { version: 'v0.1', system_name: 'trueRouter' } }), 'new-api status 指纹（version+system_name）')
+assert(!looksLikeNewApiStatus({ data: { hello: 'world' } }) && !looksLikeNewApiStatus(null), '非 new-api status')
+assert(looksLikeSub2apiUsage({ remaining: 88.5, quota: { used: 11.5 } }), 'sub2api 余额指纹')
+assert(looksLikeSub2apiUsage({ mode: 'quota_limited', rate_limits: [] }), 'sub2api 限额指纹')
+assert(!looksLikeSub2apiUsage({ error: 'nope' }) && !looksLikeSub2apiUsage(null), '非 sub2api')
 
 await ledger.flush()
 rmSync(home, { recursive: true, force: true })
