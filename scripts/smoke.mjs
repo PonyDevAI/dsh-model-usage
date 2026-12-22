@@ -1,5 +1,5 @@
 // 冒烟测试：账本聚合 / 观测 / 适配器分发（不触网、不写真实 DSH_HOME）
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,8 +8,10 @@ const home = mkdtempSync(join(tmpdir(), 'dmu-smoke-'))
 process.env.DSH_HOME = home
 
 const { createLedger } = await import('../lib/ledger.js')
-const { adapterFor, parseSub2apiUsage, parseNewApiUsage, parseNewApiStatus, pickCustomBalance } = await import('../lib/adapters.js')
+const { adapterFor, parseSub2apiUsage, parseNewApiUsage, parseNewApiStatus, pickCustomBalance, fetchT, err } = await import('../lib/adapters.js')
 const { matchAutoHost, autoBaseUrl, looksLikeNewApiStatus, looksLikeSub2apiUsage } = await import('../lib/auto-detect.js')
+const { classifyUsageError } = await import('../lib/health.js')
+const { loadLastGood, saveLastGood } = await import('../lib/last-good.js')
 
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1 } else console.log('ok:', msg) }
 
@@ -134,6 +136,61 @@ assert(!looksLikeNewApiStatus({ data: { hello: 'world' } }) && !looksLikeNewApiS
 assert(looksLikeSub2apiUsage({ remaining: 88.5, quota: { used: 11.5 } }), 'sub2api 余额指纹')
 assert(looksLikeSub2apiUsage({ mode: 'quota_limited', rate_limits: [] }), 'sub2api 限额指纹')
 assert(!looksLikeSub2apiUsage({ error: 'nope' }) && !looksLikeSub2apiUsage(null), '非 sub2api')
+
+
+// 7) P0 稳健性：错误分类 / last-good 落盘 / fetchT 加固
+{
+  assert(classifyUsageError(err('model-usage/unauthorized', 'HTTP 401')) === 'auth', '错误分类 auth')
+  assert(classifyUsageError(err('model-usage/http', 'HTTP 429')) === 'rate-limit', '错误分类 rate-limit')
+  assert(classifyUsageError(err('model-usage/http', 'HTTP 502')) === 'server', '错误分类 server')
+  assert(classifyUsageError(err('model-usage/timeout', '超时')) === 'timeout', '错误分类 timeout')
+  assert(classifyUsageError(err('model-usage/shape', '响应不是合法 JSON')) === 'shape', '错误分类 shape')
+  assert(classifyUsageError(err('model-usage/config', '缺少 baseUrl')) === 'config', '错误分类 config')
+  assert(classifyUsageError(err('model-usage/biz', 'x')) === 'provider', '错误分类 provider')
+  assert(classifyUsageError(new TypeError('fetch failed')) === 'network', '错误分类 network')
+  assert(classifyUsageError(err('model-usage/redirect', 'x')) === 'http', '错误分类 redirect')
+  assert(classifyUsageError(new Error('???')) === 'unknown', '错误分类 unknown')
+
+  const lgFile = join(home, 'last-good-test.json')
+  assert(loadLastGood(lgFile) === null, 'last-good 无文件 → null')
+  saveLastGood(lgFile, { a: { status: 'ok', adapter: 'x', balance: { total: '1' }, error: { kind: 'auth' } }, b: { status: 'error', error: { kind: 'auth' } } })
+  const lg = loadLastGood(lgFile)
+  assert(lg && lg.providers.a && lg.providers.a.status === 'stale' && lg.providers.a.stale === true && !lg.providers.a.error, 'last-good 只恢复数据面并标 stale')
+  assert(lg && !lg.providers.b, 'last-good 不恢复 error 状态')
+  writeFileSync(lgFile, JSON.stringify({ schema: 999, providers: {} }))
+  assert(loadLastGood(lgFile) === null, 'last-good schema 不符 → null')
+
+  const origFetch = globalThis.fetch
+  try {
+    let seenInit = null
+    globalThis.fetch = async (url, init) => { seenInit = init; return new Response(JSON.stringify({ hello: 1 }), { status: 200 }) }
+    const r = await fetchT('https://x.test/a', {}, 500)
+    assert(seenInit && seenInit.redirect === 'error', 'fetchT 不跟随重定向')
+    assert(r.ok === true && r.status === 200 && (await r.json()).hello === 1, 'fetchT 正常 JSON')
+
+    globalThis.fetch = async () => new Response('<html>nope</html>', { status: 200 })
+    const bad = await fetchT('https://x.test/b', {}, 500)
+    let badCode = null
+    try { await bad.json() } catch (e) { badCode = e.code }
+    assert(badCode === 'model-usage/shape', 'fetchT 非 JSON → shape 错误')
+
+    globalThis.fetch = async () => new Response('x'.repeat(600 * 1024), { status: 200 })
+    let bigCode = null
+    try { await fetchT('https://x.test/c', {}, 500) } catch (e) { bigCode = e.code }
+    assert(bigCode === 'model-usage/shape', 'fetchT 响应超 512 KiB → shape 错误（不重试）')
+
+    globalThis.fetch = async () => { throw new TypeError('unexpected redirect') }
+    let redirCode = null
+    try { await fetchT('https://x.test/d', {}, 500) } catch (e) { redirCode = e.code }
+    assert(redirCode === 'model-usage/redirect', 'fetchT 重定向被拒 → redirect 错误')
+
+    globalThis.fetch = async () => new Response('denied', { status: 403 })
+    const denied = await fetchT('https://x.test/e', {}, 500)
+    assert(denied.ok === false && denied.status === 403 && (await denied.json()) === null, 'fetchT 非 2xx 返回 status 且 json null')
+  } finally {
+    globalThis.fetch = origFetch
+  }
+}
 
 await ledger.flush()
 rmSync(home, { recursive: true, force: true })

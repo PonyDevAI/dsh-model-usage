@@ -160,6 +160,8 @@ config:
 - **不做金额估算**：订阅套餐按套餐额度计费而不是按 API 逐次扣费，任何估算都会误导
 - **统计范围**：本机、安装后写入会话日志的调用；旁路调用（标题生成/压缩摘要）与其他设备不计
 - 账本文件：`$DSH_HOME/model-usage/ledger.json`（按日聚合，保留 120 天；首次启动回填近 30 天）
+- 冷启动先展示上次成功数据（`$DSH_HOME/model-usage/last-good.json`，stale-while-revalidate，后台刷新后替换）
+- 错误带 `kind`（auth / rate-limit / timeout / shape / config / provider / server / http / network）与 `nextRetryAt`，弹层里显示「约 X 秒后重试」
 
 ## 安全
 
@@ -167,6 +169,7 @@ config:
 - 只请求写死的白名单接口域名；客户端不能指定 URL
 - 账本只存用量聚合（token 数、窗口百分比），不含对话内容
 - 错误信息脱敏（`sk-*` / `Bearer *` 会被打码）
+- 出站请求不跟随重定向（`redirect: error`）、响应体上限 512 KiB、非 JSON 响应按 shape 错误处理
 
 ## 开发与发布
 

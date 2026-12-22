@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.15.0 — 2026-12-22
+
+### 稳健性（P0）
+- **last-good 快照落盘**：`$DSH_HOME/model-usage/last-good.json`（0600 原子写，只存数据面，不存 error 与密钥）。冷启动先用 stale 数据立即渲染、同时后台刷新（stale-while-revalidate）；卸载时 flush。
+- **错误可诊断**：snapshot 的 `error` 增加 `kind`（auth / rate-limit / timeout / shape / config / provider / server / http / network / unknown），并新增 `lastSuccessAt`、`nextRetryAt`。UI 按 kind 显示文案并显示「约 X 秒后重试」。
+- **fetchT 加固**：`redirect: 'error'` 不跟随重定向；响应体上限 512 KiB；非 JSON 响应改为明确的 `model-usage/shape` 错误；协议/形状错误不再重试。
+- **自动识别自检日志**：settingsController 缺失或 settings 形状读不到时，限频（5 分钟）warn 一次；额度刷新失败也限频 warn（含 kind 与退避秒数）。
+- UI：自动识别的 provider 卡片显示「自动识别 / auto」小标。
+
+### 测试
+- 冒烟断言：错误分类 10 例、last-good 存取（只恢复数据面 / schema 校验）、fetchT 加固（不跟随重定向、超 512 KiB、非 JSON、非 2xx）。
+
 ## 1.14.0 — 2026-12-22
 
 ### 新增（自动识别 provider / 网关）
