@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.0 — 2026-12-22
+
+### 新增
+- **适配器契约测试** `scripts/contract.mjs`：26 条脱敏 fixtures 驱动真实 `ad.read()`（不触网），覆盖全部 13 个适配器（deepseek-balance / deepseek-account / glm-coding / kimi-coding / openrouter / opencode-go / moonshot-balance / minimax-plan / xiaomi-balance / github-copilot / sub2api / custom-quota / new-api），每个至少覆盖正常形状 + 一种失败/改版形态。已接入 CI 与 Release 门禁，`npm run contract`。
+- **「测试连接」诊断**：Host RPC 新增 `diagnose`（强制刷新各路由，绕过 TTL/退避，返回 adapter / status / error.kind / elapsedMs / 脱敏 message）；用量弹层新增「测试连接」按钮与结果面板。
+
 ## 1.15.0 — 2026-12-22
 
 ### 稳健性（P0）

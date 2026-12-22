@@ -162,6 +162,7 @@ config:
 - 账本文件：`$DSH_HOME/model-usage/ledger.json`（按日聚合，保留 120 天；首次启动回填近 30 天）
 - 冷启动先展示上次成功数据（`$DSH_HOME/model-usage/last-good.json`，stale-while-revalidate，后台刷新后替换）
 - 错误带 `kind`（auth / rate-limit / timeout / shape / config / provider / server / http / network）与 `nextRetryAt`，弹层里显示「约 X 秒后重试」
+- 用量弹层「测试连接」：强制对每个路由跑一次适配器，列出 adapter / 状态 / 错误 kind / 耗时（毫秒）/ 脱敏消息
 
 ## 安全
 
@@ -174,6 +175,7 @@ config:
 ## 开发与发布
 
 - 开发环境、联调方式、提交前检查：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 适配器契约测试：`node scripts/contract.mjs`（26 条脱敏 fixtures 驱动真实 `ad.read()`，不触网；CI / Release 都会跑）
 - 项目级规范（AI/自动化代理必读）：[AGENTS.md](AGENTS.md)
 - **发布流程（tag 触发自动发布，OIDC 无 token）**：[RELEASE.md](RELEASE.md)
 - 架构设计：[docs/architecture.md](docs/architecture.md)
