@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Model usage",
+    "description": "Shows model provider quota and usage: a sidebar quota card plus Settings → Model usage with KPIs, trends, provider and model breakdowns, request log, and CSV export."
+  }
+}

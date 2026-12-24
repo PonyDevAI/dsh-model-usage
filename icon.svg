@@ -1,0 +1,10 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dsh-mu-ring" x1="7" y1="7" x2="29" y2="29" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#58C6E8"/>
+      <stop offset="1" stop-color="#3E6FE8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="18" cy="18" r="11.5" stroke="url(#dsh-mu-ring)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="52 100" pathLength="100" transform="rotate(-90 18 18)"/>
+  <path d="M14 22v-5M18 22v-8M22 22v-3.5" stroke="url(#dsh-mu-ring)" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
